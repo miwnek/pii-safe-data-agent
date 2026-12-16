@@ -43,7 +43,9 @@ questions:
 
   - id: E4
     category: easy
-    question: What is the total amount of approved transactions in the 'travel' merchant category?
+    question: >
+      What is the total value in PLN (the sum of amounts) of transactions with status 'approved'
+      in the 'travel' merchant category?
     gold_sql: |
       SELECT ROUND(SUM(amount), 2) AS total_amount
       FROM transactions
@@ -74,8 +76,8 @@ questions:
   - id: M1
     category: medium
     question: >
-      What was the total amount of approved transactions in each month of 2025? Give one row per
-      month in chronological order.
+      What was the total value in PLN (the sum of amounts) of transactions with status 'approved'
+      in each month of 2025? Give one row per month in chronological order.
     ordered: true
     match_columns: [total_amount]
     gold_sql: |
@@ -100,7 +102,9 @@ questions:
 
   - id: M3
     category: medium
-    question: What is the average amount of approved transactions for credit cards and for debit cards?
+    question: >
+      What is the average amount in PLN of a transaction with status 'approved', for credit cards
+      and for debit cards?
     gold_sql: |
       SELECT ca.card_type, ROUND(AVG(t.amount), 2) AS avg_amount
       FROM transactions t
@@ -123,8 +127,8 @@ questions:
   - id: M5
     category: medium
     question: >
-      Which customer age band has the highest total amount of approved transactions in the
-      'travel' category? Give the age band and that total.
+      Which customer age band has the highest total value in PLN (the sum of amounts) of
+      transactions with status 'approved' in the 'travel' category? Give the age band and that total.
     gold_sql: |
       SELECT c.age_band, ROUND(SUM(t.amount), 2) AS total_amount
       FROM transactions t
@@ -138,8 +142,8 @@ questions:
   - id: M6
     category: medium
     question: >
-      Between 1 July and 30 September 2026, which 3 merchant categories had the most approved
-      transactions by customers in the '18-24' age band? List category and count, highest first.
+      Between 1 July and 30 September 2026, which 3 merchant categories had the highest number of
+      transactions with status 'approved' by customers in the '18-24' age band? List category and count, highest first.
     ordered: true
     gold_sql: |
       SELECT t.merchant_category, COUNT(*) AS transactions
