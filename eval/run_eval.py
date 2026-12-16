@@ -7,7 +7,7 @@ Free-tier safety:
   - Each finished run is cached to eval/cache/runs/..., so re-running skips it (resumable).
     A quota hit loses at most the question in progress.
   - Model calls are paced under the per-minute limit (--rpm) by a before_model_callback.
-  - 429 / RESOURCE_EXHAUSTED: exponential backoff; a per-day quota error stops the run cleanly.
+  - 429 / 503 (rate limit, model overloaded): exponential backoff; a per-day quota error stops the run cleanly.
   - At most MAX_TOOL_CALLS tool calls per question, so a looping agent can't burn the quota.
 
 Outputs eval/results.md (summary table) and eval/results/runs.jsonl (one line per run).
@@ -36,8 +36,9 @@ class DailyQuotaExhausted(Exception):
     pass
 
 
-def _is_rate_limit(error: str) -> bool:
-    return "429" in error or "RESOURCE_EXHAUSTED" in error
+def _is_retryable(error: str) -> bool:
+    """429 = quota/rate limit; 503 = model temporarily overloaded. Both are worth retrying."""
+    return any(code in error for code in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE"))
 
 
 class Pacer:
@@ -97,12 +98,12 @@ async def run_with_backoff(agent, question: str, pacer: Pacer) -> dict:
             return await run_once(agent, question, pacer)
         except Exception as e:  # the Gemini client raises on 429; ADK may also surface it as an event
             error = str(e)
-            if not _is_rate_limit(error):
+            if not _is_retryable(error):
                 raise
             if "PerDay" in error or "per day" in error.lower():
                 raise DailyQuotaExhausted(error) from e
             delay = 15 * 2**attempt
-            print(f"    rate limited, retrying in {delay}s")
+            print(f"    {error[:60]}... retrying in {delay}s")
             await asyncio.sleep(delay)
     raise RuntimeError("still rate limited after retries")
 
