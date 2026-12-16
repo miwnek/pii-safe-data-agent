@@ -1,0 +1,19 @@
+[project]
+name = "pii-safe-data-agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "faker>=40.69.0",
+    "google-adk>=2.16.1",
+    "google-cloud-bigquery>=3.47.2",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.5",
+    "sqlglot>=30.40.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

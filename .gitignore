@@ -1,0 +1,15 @@
+# Secrets and credentials
+.env
+*.json
+!eval/**/*.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated / runtime
+eval/cache/
+logs/
+data/out/
