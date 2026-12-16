@@ -23,7 +23,7 @@ KEY_SALT = "pii-safe-demo-salt-v1"
 
 # Guardrails (bytes). The budget is the policy limit checked on the dry run;
 # MAX_BYTES_BILLED is a hard cap BigQuery enforces on the job itself.
-QUERY_BYTES_BUDGET = int(os.getenv("QUERY_BYTES_BUDGET", "5000000"))
+QUERY_BYTES_BUDGET = int(os.getenv("QUERY_BYTES_BUDGET", "12000000"))
 MAX_BYTES_BILLED = int(os.getenv("MAX_BYTES_BILLED", "100000000"))
 MAX_RESULT_ROWS = 1000
 
