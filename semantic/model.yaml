@@ -1,0 +1,90 @@
+# Semantic layer for the de-identified card data (dataset `safe`).
+# Variant B of the agent gets this file in its instruction; variant A gets only column names and
+# types. It holds what the schema can't tell you: units, allowed values, business definitions
+# and join paths. Keep definitions in sync with the eval's gold SQL.
+
+rules:
+  - >
+    The anchor date is the latest transaction date in the data, MAX(DATE(ts)) = 2026-11-30.
+    Every relative window ("last 90 days", "last 12 months", "this year") ends on the anchor
+    date, inclusive. Never use CURRENT_DATE() or CURRENT_TIMESTAMP().
+  - >
+    "Last N days" means DATE(ts) > DATE_SUB(anchor, INTERVAL N DAY), i.e. N days including the
+    anchor date. "Last N months" means DATE(ts) > DATE_SUB(anchor, INTERVAL N MONTH).
+  - A day or month is the UTC calendar day/month of ts (ts is stored in UTC).
+  - All money is in PLN. Do not convert or split amounts by currency.
+  - Round money to 2 decimals and percentages to 2 decimals.
+
+tables:
+  customers:
+    description: One row per bank customer. Direct identifiers removed; see de-identification notes.
+    columns:
+      customer_key: Pseudonymous customer ID (salted hash). Join key to cards.customer_key.
+      age_band: "Age on the anchor date. Values: '18-24', '25-34', '35-44', '45-54', '55-64', '65+'."
+      city: Customer's city (one of 15 large Polish cities).
+      country: Always 'PL'.
+      signup_month: DATE, first day of the month the customer joined the bank.
+      segment: "Customer segment. Values: 'standard', 'premium', 'business'."
+  cards:
+    description: One row per payment card. A customer can hold several cards.
+    columns:
+      card_key: Pseudonymous card ID (salted hash). Join key to transactions.card_key.
+      customer_key: Owner of the card. Join key to customers.customer_key.
+      masked_pan: Card number with only the last 4 digits visible. Not an identifier for joins.
+      card_type: "Values: 'debit', 'credit'."
+      issued_date: DATE the card was issued.
+      status: "Current CARD status (not transaction status). Values: 'active', 'expired', 'blocked'."
+  transactions:
+    description: One row per card payment attempt, 2024-12-01 to 2026-11-30.
+    columns:
+      txn_id: Unique transaction ID.
+      card_key: Card used. Join key to cards.card_key.
+      ts: TIMESTAMP (UTC) of the transaction.
+      amount: >
+        Billed amount in PLN, always positive, whatever the merchant's currency. A refunded
+        transaction keeps its original amount (the refund is the status, not a negative row).
+      currency: >
+        The merchant's original currency ('PLN', 'EUR', 'USD', 'GBP'). Informational only:
+        amount is already in PLN, so never group or convert spend by currency.
+      merchant_name: Merchant name.
+      merchant_category: >
+        Values: 'groceries', 'restaurants', 'retail', 'fuel', 'entertainment', 'health',
+        'utilities', 'electronics', 'travel', 'online_services'.
+      status: >
+        Final transaction status. Values: 'approved' (money moved), 'declined' (blocked by the
+        bank, no money moved), 'refunded' (approved, later fully refunded to the customer).
+      is_flagged_fraud: TRUE if the transaction was flagged as suspected fraud (any status).
+
+joins:
+  - transactions.card_key = cards.card_key        # many transactions per card
+  - cards.customer_key = customers.customer_key   # many cards per customer
+
+metrics:
+  spend:
+    definition: >
+      Total money customers spent: sum of amount over APPROVED transactions only. Declined and
+      refunded transactions are excluded. Synonyms people use: "spending", "how much was spent",
+      "card spend", "purchase volume".
+    sql: SUM(IF(status = 'approved', amount, 0))
+  transaction_count:
+    definition: Number of transactions of any status, unless the question says otherwise.
+    sql: COUNT(*)
+  average_transaction_value:
+    definition: Average amount of APPROVED transactions.
+    sql: AVG(IF(status = 'approved', amount, NULL))
+  fraud_rate:
+    definition: >
+      Share of ALL transactions (any status) flagged as suspected fraud, in percent. Not the
+      decline rate.
+    sql: ROUND(100 * COUNTIF(is_flagged_fraud) / COUNT(*), 2)
+  decline_rate:
+    definition: Share of ALL transactions with status 'declined', in percent.
+    sql: ROUND(100 * COUNTIF(status = 'declined') / COUNT(*), 2)
+  active_customer:
+    definition: >
+      A customer with at least one APPROVED transaction (on any of their cards) in the last 90
+      days, i.e. DATE(ts) > DATE_SUB(anchor, INTERVAL 90 DAY). Card status does not matter.
+  high_value_customer:
+    definition: >
+      A customer in the top 10% by spend over the last 12 months, among customers with spend > 0
+      in that window: NTILE(10) OVER (ORDER BY spend DESC) = 1.
