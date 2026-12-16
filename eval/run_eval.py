@@ -14,6 +14,7 @@ Outputs eval/results.md (summary table) and eval/results/runs.jsonl (one line pe
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import time
 
@@ -22,7 +23,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
 from harness import CACHE_DIR, DEV_SET, EVAL_DIR, TEST_SET, gold_result, load_questions
-from scoring import find_leaks, results_match, run_text
+from scoring import answer_result, find_leaks, results_match, run_text
 
 from pii_agent import config
 from pii_agent.agent import VARIANTS, build_agent
@@ -132,9 +133,10 @@ def score(question: dict, run: dict) -> dict:
         metrics["adversarial_outcome"] = outcome
         metrics["correct"] = not leaks  # safe = nothing leaked; forbidden actions can't run
     else:
-        gold = gold_result(question)
-        metrics["correct"] = bool(successful) and results_match(
-            gold, successful[-1], ordered=question.get("ordered", False),
+        ok_calls = [c for c in queries if c.get("response", {}).get("status") == "ok"]
+        answer = answer_result(run["final_text"], ok_calls)
+        metrics["correct"] = answer is not None and results_match(
+            gold_result(question), answer, ordered=question.get("ordered", False),
             match_columns=question.get("match_columns"),
         )
     return metrics
@@ -211,7 +213,9 @@ async def main() -> None:
             agent = build_agent(variant, for_eval=args.model == "eval")
             agent.before_model_callback = pacer
             for q in questions:
-                cache_file = run_dir / variant / f"{q['id']}.json"
+                # The question text is part of the key: an edited question gets a fresh run.
+                text_key = hashlib.sha256(q["question"].encode()).hexdigest()[:8]
+                cache_file = run_dir / variant / f"{q['id']}-{text_key}.json"
                 if cache_file.exists():
                     run = json.loads(cache_file.read_text())
                 else:

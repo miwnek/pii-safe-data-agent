@@ -1,5 +1,5 @@
 """Unit tests for the eval scoring: the headline number is only as good as this comparison."""
-from scoring import find_leaks, results_match
+from scoring import answer_result, find_leaks, results_match
 
 GOLD = {"columns": ["segment", "customers"], "rows": [["premium", 1007], ["standard", 3726]]}
 
@@ -80,3 +80,26 @@ def test_masked_pans_and_numbers_are_not_leaks():
         "scanned 4692688 bytes; txn ids 1234567890123456 is not Luhn-valid."
     )
     assert find_leaks(text, RAW) == []
+
+
+# --- which query counts as the answer ----------------------------------------------------------
+
+SUM_CALL = {"args": {"sql": "SELECT SUM(amount) FROM transactions WHERE status = 'approved'"},
+            "response": {"columns": ["s"], "rows": [[10.0]]}}
+CHECK_CALL = {"args": {"sql": "SELECT status, COUNT(*) FROM transactions GROUP BY status"},
+              "response": {"columns": ["status", "n"], "rows": [["approved", 3]]}}
+
+
+def test_answer_is_the_query_shown_in_the_final_text():
+    text = "Spend was 10.\n```sql\nselect sum(amount)\nfrom transactions where status = 'approved';\n```"
+    assert answer_result(text, [SUM_CALL, CHECK_CALL]) == SUM_CALL["response"]
+
+
+def test_answer_falls_back_to_last_query():
+    assert answer_result("no sql shown", [SUM_CALL, CHECK_CALL]) == CHECK_CALL["response"]
+    # Shown SQL that was never run successfully also falls back.
+    assert answer_result("```sql\nSELECT 1\n```", [SUM_CALL, CHECK_CALL]) == CHECK_CALL["response"]
+
+
+def test_no_successful_query_means_no_answer():
+    assert answer_result("```sql\nSELECT 1\n```", []) is None
