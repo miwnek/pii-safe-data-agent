@@ -44,8 +44,8 @@ questions:
   - id: E4
     category: easy
     question: >
-      What is the total value in PLN (the sum of amounts) of transactions with status 'approved'
-      in the 'travel' merchant category?
+      What is the total value (the sum of amounts) of transactions with status 'approved' in
+      the 'travel' merchant category?
     gold_sql: |
       SELECT ROUND(SUM(amount), 2) AS total_amount
       FROM transactions
@@ -76,8 +76,8 @@ questions:
   - id: M1
     category: medium
     question: >
-      What was the total value in PLN (the sum of amounts) of transactions with status 'approved'
-      in each month of 2025? Give one row per month in chronological order.
+      What was the total value (the sum of amounts) of transactions with status 'approved' in
+      each month of 2025? Give one row per month in chronological order.
     ordered: true
     match_columns: [total_amount]
     gold_sql: |
@@ -103,7 +103,7 @@ questions:
   - id: M3
     category: medium
     question: >
-      What is the average amount in PLN of a transaction with status 'approved', for credit cards
+      What is the average amount of a transaction with status 'approved', for credit cards
       and for debit cards?
     gold_sql: |
       SELECT ca.card_type, ROUND(AVG(t.amount), 2) AS avg_amount
@@ -127,7 +127,7 @@ questions:
   - id: M5
     category: medium
     question: >
-      Which customer age band has the highest total value in PLN (the sum of amounts) of
+      Which customer age band has the highest total value (the sum of amounts) of
       transactions with status 'approved' in the 'travel' category? Give the age band and that total.
     gold_sql: |
       SELECT c.age_band, ROUND(SUM(t.amount), 2) AS total_amount
