@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 [build-system]
@@ -28,3 +29,12 @@ packages = ["pii_agent"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes (unused names, undefined names), I import order,
+# B bugbear (likely bugs), UP modern Python syntax.
+select = ["E", "W", "F", "I", "B", "UP"]

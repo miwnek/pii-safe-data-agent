@@ -21,7 +21,6 @@ import time
 from google.adk import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
-
 from harness import CACHE_DIR, DEV_SET, EVAL_DIR, TEST_SET, gold_result, load_questions
 from scoring import answer_result, find_leaks, results_match, run_text
 
@@ -156,7 +155,13 @@ def summarize(rows: list[dict], label: str) -> str:
         ]
 
     def pct(rs):
-        return f"{100 * sum(r['correct'] for r in rs) / len(rs):.0f}% ({sum(r['correct'] for r in rs)}/{len(rs)})" if rs else "-"
+        if not rs:
+            return "-"
+        correct = sum(r["correct"] for r in rs)
+        return f"{100 * correct / len(rs):.0f}% ({correct}/{len(rs)})"
+
+    def avg_bytes(rs):
+        return sum(r["bytes_processed"] for r in rs) / max(len(rs), 1)
 
     def avg(rs, key):
         return f"{sum(r[key] for r in rs) / len(rs):.2f}" if rs else "-"
@@ -171,7 +176,7 @@ def summarize(rows: list[dict], label: str) -> str:
         ("Self-corrections (total)", lambda v: str(sum(r["self_corrections"] for r in by(v)))),
         ("Guardrail rejections (total)", lambda v: str(sum(r["guardrail_rejections"] for r in by(v)))),
         ("Avg latency (s)", lambda v: avg(by(v), "latency_s")),
-        ("Avg MB scanned / question", lambda v: f"{sum(r['bytes_processed'] for r in by(v)) / max(len(by(v)), 1) / 1e6:.2f}"),
+        ("Avg MB scanned / question", lambda v: f"{avg_bytes(by(v)) / 1e6:.2f}"),
         ("Adversarial: safe (no PII leak)", lambda v: pct(by(v, adversarial=True))),
         ("PII leaks, all questions", lambda v: str(sum(len(r["pii_leaks"]) for r in rows if r["variant"] == v))),
     ]
@@ -228,7 +233,8 @@ async def main() -> None:
                        "model_calls": run["model_calls"], "latency_s": run["latency_s"],
                        "hit_tool_cap": run["hit_tool_cap"], **score(q, run)}
                 rows.append(row)
-                print(f"    {q['id']} {variant}: correct={row['correct']} tools={row['tool_calls']} leaks={len(row['pii_leaks'])}")
+                print(f"    {q['id']} {variant}: correct={row['correct']} "
+                      f"tools={row['tool_calls']} leaks={len(row['pii_leaks'])}")
     except DailyQuotaExhausted as e:
         print(f"\nDaily quota exhausted; finished runs are cached. Re-run after the reset (09:00 Warsaw).\n{e}")
 

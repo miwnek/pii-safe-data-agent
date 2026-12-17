@@ -13,3 +13,6 @@ __pycache__/
 eval/cache/
 logs/
 data/out/
+
+# ADK dev UI session store (adk web)
+.adk/

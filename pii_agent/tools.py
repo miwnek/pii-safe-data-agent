@@ -107,7 +107,7 @@ def _to_json_value(value):
 
 def _log(**entry) -> None:
     config.QUERY_LOG.parent.mkdir(parents=True, exist_ok=True)
-    entry["logged_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    entry["logged_at"] = datetime.datetime.now(datetime.UTC).isoformat()
     with config.QUERY_LOG.open("a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 

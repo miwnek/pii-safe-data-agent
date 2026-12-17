@@ -58,8 +58,8 @@ def build_instruction(variant: str) -> str:
         raise ValueError(f"variant must be one of {VARIANTS}, got {variant!r}")
     instruction = BASE_INSTRUCTION.format(schema=_schema_text())
     if variant == "semantic":
-        # Drop the file's header comments: they are notes for developers, not for the model.
-        lines = [l for l in SEMANTIC_MODEL.read_text().splitlines() if not l.startswith("#")]
+        # Drop the file's header comments: they are developer notes, not for the model.
+        lines = [line for line in SEMANTIC_MODEL.read_text().splitlines() if not line.startswith("#")]
         instruction += SEMANTIC_SECTION.format(semantic_model="\n".join(lines).strip())
     return instruction
 

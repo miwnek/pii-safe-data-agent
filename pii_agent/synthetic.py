@@ -156,7 +156,7 @@ def _make_transactions(rng, fake: Faker, customers: pd.DataFrame, cards: pd.Data
     counts = rng.poisson(expected.to_numpy())
 
     card_ids, day_offsets = [], []
-    for card_id, lo, hi, k in zip(cards["card_id"], first, last, counts):
+    for card_id, lo, hi, k in zip(cards["card_id"], first, last, counts, strict=True):
         if k == 0 or hi < lo:
             continue
         w = day_weights[lo : hi + 1]
@@ -185,7 +185,7 @@ def _make_transactions(rng, fake: Faker, customers: pd.DataFrame, cards: pd.Data
 
     # Merchants: ~25 per category, a few big ones get most of the traffic (Zipf-like weights).
     merchant = np.empty(n, dtype=object)
-    for i, cat in enumerate(names):
+    for i in range(len(names)):
         pool = [fake.company() for _ in range(25)]
         zipf = 1 / np.arange(1, 26)
         mask = cat_idx == i

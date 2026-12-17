@@ -125,8 +125,8 @@ def test_run_query_reports_bigquery_errors_separately(fake_bigquery, monkeypatch
 def test_run_query_logs_every_call(fake_bigquery):
     tools.run_query("SELECT COUNT(*) FROM transactions")
     tools.run_query("DELETE FROM transactions WHERE TRUE")
-    lines = [json.loads(l) for l in config.QUERY_LOG.read_text().splitlines()]
-    assert [l["outcome"] for l in lines] == ["ok", "rejected"]
+    lines = [json.loads(line) for line in config.QUERY_LOG.read_text().splitlines()]
+    assert [line["outcome"] for line in lines] == ["ok", "rejected"]
     assert {"sql", "bytes_processed", "latency_ms", "outcome"} <= lines[0].keys()
 
 

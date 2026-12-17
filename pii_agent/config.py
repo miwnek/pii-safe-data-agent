@@ -31,5 +31,5 @@ QUERY_LOG = REPO_ROOT / "logs" / "queries.jsonl"
 
 
 def model_name(for_eval: bool = False) -> str:
-    """Model names come only from .env (free-tier availability changes; never hardcode)."""
+    """Model names come only from .env (free-tier availability changes)."""
     return os.environ["GEMINI_MODEL" if for_eval else "GEMINI_MODEL_DEV"]

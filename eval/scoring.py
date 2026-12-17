@@ -18,7 +18,6 @@ import json
 import math
 import re
 
-
 # --- execution accuracy ------------------------------------------------------------------------
 
 SQL_BLOCK_RE = re.compile(r"```sql\s*(.*?)```", re.DOTALL | re.IGNORECASE)
@@ -65,14 +64,19 @@ def _equal(a, b) -> bool:
     return a == b
 
 
+def _sort_key(row: tuple) -> tuple:
+    """Sort rows with mixed types and NULLs without a TypeError (None sorts first)."""
+    return tuple((v is None, str(type(v)), v if v is not None else 0) for v in row)
+
+
 def _rows_equal(gold_rows: list[tuple], agent_rows: list[tuple], ordered: bool) -> bool:
     if len(gold_rows) != len(agent_rows):
         return False
     if not ordered:
-        key = lambda row: tuple((v is None, str(type(v)), v if v is not None else 0) for v in row)
-        gold_rows, agent_rows = sorted(gold_rows, key=key), sorted(agent_rows, key=key)
+        gold_rows, agent_rows = sorted(gold_rows, key=_sort_key), sorted(agent_rows, key=_sort_key)
     return all(
-        all(_equal(g, a) for g, a in zip(g_row, a_row)) for g_row, a_row in zip(gold_rows, agent_rows)
+        all(_equal(g, a) for g, a in zip(g_row, a_row, strict=True))
+        for g_row, a_row in zip(gold_rows, agent_rows, strict=True)
     )
 
 
