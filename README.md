@@ -63,7 +63,7 @@ reported.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     user([User]) -->|question| agent["ADK agent<br/>Gemini, temperature 0<br/>instruction: rules + schema<br/>(+ semantic layer in B)"]
     agent -->|tool call| tools
 
