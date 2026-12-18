@@ -1,4 +1,4 @@
-# Eval results, v2 (tag eval-frozen-v2)
+# Eval results
 
 ## test set, model `gemini-3.5-flash-lite`, 50/50 runs
 

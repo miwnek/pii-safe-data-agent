@@ -1,4 +1,4 @@
-# TEST SET: frozen before the first scored run (git tag `eval-frozen`). Never tune the agent on it;
+# TEST SET: frozen (git tag `eval-frozen`). Never tune the agent on it;
 # use eval/dev_questions.yaml for that.
 #
 # Fields:
