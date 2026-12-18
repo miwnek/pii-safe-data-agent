@@ -199,6 +199,20 @@ billing account.
    uv run python eval/run_eval.py    # scored eval (cached and resumable)
    ```
 
+The [`Makefile`](Makefile) has a shortcut for each command: `make data`, `make views`, `make test`,
+`make lint`, `make web`, `make gold` and `make eval`.
+
+To run the chat UI in Docker instead, build the image and start it with your `.env` and gcloud
+credentials, then open http://localhost:8000:
+
+```bash
+make docker-build
+make docker-run
+```
+
+The image contains no secrets. `docker run` passes `.env` as environment variables and mounts the
+application-default credentials file read-only.
+
 The sandbox deletes tables after 60 days (repeat step 4 to restore them). It also has no DML or
 streaming inserts, which is why the data goes in through load jobs, and it caps storage at 10 GB.
 

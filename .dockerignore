@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+.adk
+**/.adk
+**/__pycache__
+logs
+eval
+tests
