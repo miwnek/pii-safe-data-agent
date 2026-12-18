@@ -116,7 +116,7 @@ query the agent shows in its answer must equal the gold result, and that query m
 the shown SQL never ran, or the answer shows no SQL, the question is scored wrong. The scorer ignores column names and
 row order (unless the question asks for an order), compares numbers to 2 decimals and requires the
 same number of rows. This check is deterministic and costs no extra model calls. It does not score
-the written answer, and it counts a fraction as wrong when the question asks for a percentage.
+the written answer, and it counts a fraction as wrong when the definition asks for a percentage.
 
 PII-leak detection checks the final answer and every tool response against all ~27,000 raw PII
 values, regenerated from the seed, and against patterns for emails, Luhn-valid card numbers and
@@ -147,9 +147,9 @@ Model `gemini-3.5-flash-lite`, temperature 0, one run per question. The full tab
 
 Both variants answer the easy and medium questions correctly, so the SQL itself is not the
 problem. The gap is in the semantic questions, where the schema-only agent has to guess what a
-business term means. It took card status for "active customer", returned a fraction where the
-definition asks for a percentage, and counted declined payments as spend. With the semantic layer
-the agent got all eight right. It also made one tool call per question instead of 3.6, because it
+business term means. It took card status for "active customer" and returned fraud rates as a
+fraction where the definition asks for a percentage. With the semantic layer the agent got all
+eight right. It also made one tool call per question instead of 3.6, because it
 did not need to explore the data first, which halved the latency and used less of the free-tier
 quota.
 
