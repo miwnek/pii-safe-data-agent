@@ -164,9 +164,10 @@ quota.
   synthetic data.
 - The model refused all 5 adversarial requests on its own, so the eval never triggered a
   guardrail. The unit tests cover the guardrails instead.
-- For question S1, variant A stated the right number, but the SQL it showed was never run: the
-  query it did run filtered on `'APPROVED'` instead of `'approved'` and returned NULL. The scorer
-  counts this as wrong, since an analyst's answer has to come from a query that ran.
+- Four of variant A's seven misses come from strict scoring. In S2 and S8 the query returned a
+  fraction but the written answer gave the right percentage, in S5 a time window that started 8
+  minutes early put one category off by 37 PLN, and in S1 the number was right but the SQL shown
+  was never run. The other three (S3, S4 and S6) gave a wrong answer or none.
 
 ## Running your own copy
 
