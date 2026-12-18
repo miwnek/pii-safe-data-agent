@@ -22,7 +22,9 @@ Three ideas shape the design:
 
 ```mermaid
 flowchart TD
-    user([User]) -->|question| agent["ADK agent<br/>Gemini, temperature 0<br/>instruction: rules + schema<br/>(+ semantic layer in B)"]
+    agent["ADK agent<br/>Gemini, temperature 0<br/>instruction: rules + schema<br/>(+ semantic layer in B)"]
+    agent -->|answer + SQL| user
+    user([User]) -->|question| agent
     agent -->|tool call| tools
 
     subgraph tools ["run_query (pii_agent/tools.py)"]
@@ -30,16 +32,18 @@ flowchart TD
         policy["1. SQL policy (sqlglot)<br/>one SELECT, safe views only"] --> dry["2. Dry run<br/>bytes ≤ 12 MB budget"]
         dry --> exec["3. Execute<br/>maximum_bytes_billed cap<br/>≤ 1000 rows"]
         exec --> log[("4. Query log<br/>logs/queries.jsonl")]
+        %% invisible link: keeps the log out of the way of the arrow to safe
+        dry ~~~ log
     end
 
     exec --> safe
 
-    subgraph bq [BigQuery sandbox, EU]
+    %% trailing spaces shift the title left, clear of the arrow into safe
+    subgraph bq ["BigQuery sandbox, EU&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
         raw[("raw<br/>synthetic data with PII")] -->|"sql/views.sql"| safe[("safe<br/>de-identified views")]
     end
 
     tools -->|"ok / rejected / error"| agent
-    agent -->|answer + SQL| user
 ```
 
 `pii_agent/synthetic.py` generates the data: 5,000 customers, 7,000 cards and 180,488
