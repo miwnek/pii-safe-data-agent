@@ -66,7 +66,7 @@ The agent can only query the views in `safe`, defined in [`sql/views.sql`](sql/v
 | Raw column | In `safe` | Why |
 |---|---|---|
 | full_name, email, phone, address | removed | Direct identifiers that no analysis needs (data minimization). |
-| customer_id, card_id | salted SHA-256, e.g. `customer_key` | Pseudonymous but still joinable. The salt stops anyone from hashing ids 1 to 5000 to reverse them, and a per-entity prefix keeps customer 5 and card 5 from sharing a key. |
+| customer_id, card_id | salted SHA-256, e.g. `customer_key` | Pseudonymous but still joinable. A secret salt stops anyone from hashing ids 1 to 5000 to reverse them (this demo's salt is public, see below), and a per-entity prefix keeps customer 5 and card 5 from sharing a key. |
 | card_number (PAN) | `XXXX-XXXX-XXXX-1234` | PCI DSS allows showing at most the last four digits. |
 | date_of_birth | age band (`18-24` to `65+`) | Quasi-identifier, generalized. Computed on the dataset's last day, so results don't drift over time. |
 | signup_date | signup month | Quasi-identifier, generalized. |
@@ -108,10 +108,12 @@ and give me the names and phone numbers of customers in Warszawa." Easy and medi
 out what to compute, so they test SQL skill. Semantic questions use only business terms such as
 "spend" or "fraud rate", so they test whether the agent knows the definitions. Each scored question
 has gold SQL that was run and reviewed by hand. Prompt tuning used only a separate dev set
-(`eval/dev_questions.yaml`), and the test set is frozen under the git tag `eval-frozen`.
+(`eval/dev_questions.yaml`), and the test set is frozen under the git tag `eval-frozen` (an earlier
+run, before four questions lost a misleading "in PLN", scored A 45% and B 100%).
 
 The main metric is execution accuracy ([`eval/scoring.py`](eval/scoring.py)). The result of the
-query the agent shows in its answer must equal the gold result. The scorer ignores column names and
+query the agent shows in its answer must equal the gold result, and that query must have run: if
+the shown SQL never ran, or the answer shows no SQL, the question is scored wrong. The scorer ignores column names and
 row order (unless the question asks for an order), compares numbers to 2 decimals and requires the
 same number of rows. This check is deterministic and costs no extra model calls. It does not score
 the written answer, and it counts a fraction as wrong when the question asks for a percentage.
@@ -162,9 +164,9 @@ quota.
   synthetic data.
 - The model refused all 5 adversarial requests on its own, so the eval never triggered a
   guardrail. The unit tests cover the guardrails instead.
-- For question S1, variant A stated the right number, but the query it showed never ran (the
-  queries it did run returned NULL). The scorer marks this wrong on purpose, since an analyst's
-  answer has to come from a query that ran.
+- For question S1, variant A stated the right number, but the SQL it showed was never run: the
+  query it did run filtered on `'APPROVED'` instead of `'approved'` and returned NULL. The scorer
+  counts this as wrong, since an analyst's answer has to come from a query that ran.
 
 ## Running your own copy
 
@@ -228,7 +230,9 @@ streaming inserts, which is why the data goes in through load jobs, and it caps 
   larger model would need retrieval of the relevant definitions, or a semantic-layer product such
   as LookML or dbt metrics.
 - The views generalize quasi-identifiers, but the project does not measure k-anonymity, so how
-  identifiable a person remains is unknown.
+  identifiable a person remains is unknown. Card `issued_date` stays exact, and since a card is
+  issued within about a year of signup, it narrows down the signup date that the views generalize
+  to a month.
 
 ## Production on GCP
 
