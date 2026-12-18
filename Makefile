@@ -33,6 +33,6 @@ docker-build:
 # Credentials stay outside the image: .env is passed at run time and the gcloud
 # application-default credentials file is mounted read-only.
 docker-run:
-	docker run --rm -p 8000:8000 --env-file .env \
+	docker run --rm -p 127.0.0.1:8000:8000 --env-file .env \
 		-v $(ADC):/secrets/adc.json:ro -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/adc.json \
 		pii-safe-data-agent

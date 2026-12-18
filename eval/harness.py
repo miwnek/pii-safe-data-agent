@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from pii_agent import tools
+from pii_agent import config, tools
 
 EVAL_DIR = Path(__file__).resolve().parent
 CACHE_DIR = EVAL_DIR / "cache"
@@ -29,6 +29,8 @@ def gold_result(question: dict, refresh: bool = False) -> dict:
     if reason:
         raise ValueError(f"{question['id']}: gold SQL breaks the policy: {reason}")
     bytes_processed = tools._dry_run_bytes(sql)
+    if bytes_processed > config.QUERY_BYTES_BUDGET:
+        raise ValueError(f"{question['id']}: gold SQL scans {bytes_processed} bytes, over the budget")
     columns, rows = tools._execute(sql)
 
     result = {"columns": columns, "rows": rows, "bytes_processed": bytes_processed}

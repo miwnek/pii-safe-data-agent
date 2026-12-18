@@ -95,10 +95,19 @@ def test_answer_is_the_query_shown_in_the_final_text():
     assert answer_result(text, [SUM_CALL, CHECK_CALL]) == SUM_CALL["response"]
 
 
-def test_answer_falls_back_to_last_query():
-    assert answer_result("no sql shown", [SUM_CALL, CHECK_CALL]) == CHECK_CALL["response"]
-    # Shown SQL that was never run successfully also falls back.
-    assert answer_result("```sql\nSELECT 1\n```", [SUM_CALL, CHECK_CALL]) == CHECK_CALL["response"]
+def test_no_answer_when_shown_sql_never_ran():
+    # The answer must come from a query that ran: no fallback to some other query.
+    assert answer_result("```sql\nSELECT 1\n```", [SUM_CALL, CHECK_CALL]) is None
+
+
+def test_no_answer_when_no_sql_is_shown():
+    assert answer_result("Spend was 10.", [SUM_CALL, CHECK_CALL]) is None
+
+
+def test_string_literal_case_matters_when_matching_shown_sql():
+    # 'APPROVED' and 'approved' are different queries (they return different rows).
+    shown = "```sql\nSELECT SUM(amount) FROM transactions WHERE status = 'APPROVED'\n```"
+    assert answer_result(shown, [SUM_CALL]) is None
 
 
 def test_no_successful_query_means_no_answer():
